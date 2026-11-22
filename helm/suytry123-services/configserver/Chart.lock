@@ -1,0 +1,6 @@
+dependencies:
+- name: suytry123-common
+  repository: file://../../suytry123-common
+  version: 0.1.0
+digest: sha256:9a30a4cac3ebc1bd4dde3a6041a2ccda09cafa18020a2fafb44fae07c9d886be
+generated: "2026-11-22T21:56:02.9071797+07:00"
