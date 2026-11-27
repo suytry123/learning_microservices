@@ -92,7 +92,8 @@ usePasswordFiles: true
 ##
 image:
   registry: docker.io
-  repository: bitnami/keycloak
+  # repository: bitnami/keycloak
+  repository: bitnamilegacy/keycloak
   tag: 26.3.3-debian-12-r0
   digest: ""
   ## Specify a imagePullPolicy
@@ -1309,10 +1310,14 @@ defaultInitContainers:
 ##
 postgresql:
   enabled: true
+  image:
+    registry: docker.io
+    repository: bitnamilegacy/postgresql
+    tag: 17.6.0-debian-12-r4
   auth:
     postgresPassword: ""
     username: bn_keycloak
-    password: ""
+    password: "password"
     database: bitnami_keycloak
     existingSecret: ""
     secretKeys:
