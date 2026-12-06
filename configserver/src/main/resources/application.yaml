@@ -20,6 +20,49 @@ spring:
           clone-on-start: true
           default-label: main
 
+#===== RabbitMQ =======
+#  rabbitmq:
+#    host: localhost
+#    port: 5672
+#    username: guest
+#    password: guest
+management:
+  endpoints:
+    web:
+      exposure:
+        include: info, health, shutdown, refresh, monitor
+#        include: info, health, shutdown, refresh, busrefresh, monitor
+
+  endpoint:
+    shutdown:
+      enabled: true
+ 
+    health:
+      probes:
+        enabled: true
+
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+
+  info:
+    env:
+      enabled: true
+
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+logging:
+  level:
+    com:
+      school:
+        configserver: DEBUG
+  pattern:    
+    level: "%5p [${spring.application.name},%X{trace_id},%X{span_id}]"
+
 server:
   port: 8071
 encrypt:

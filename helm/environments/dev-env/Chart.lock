@@ -1,0 +1,27 @@
+dependencies:
+- name: suytry123-common
+  repository: file://../../suytry123-common
+  version: 0.1.0
+- name: configserver
+  repository: file://../../suytry123-services/configserver
+  version: 0.1.0
+- name: eurekaserver
+  repository: file://../../suytry123-services/eurekaserver
+  version: 0.1.0
+- name: account
+  repository: file://../../suytry123-services/account
+  version: 0.1.0
+- name: card
+  repository: file://../../suytry123-services/card
+  version: 0.1.0
+- name: loan
+  repository: file://../../suytry123-services/loan
+  version: 0.1.0
+- name: gatewayserver
+  repository: file://../../suytry123-services/gatewayserver
+  version: 0.1.0
+- name: message
+  repository: file://../../suytry123-services/message
+  version: 0.1.0
+digest: sha256:c19549dcd41ccd67ce74cb06802c0c4b750f4539a08fa56444e9dd604a0628d9
+generated: "2026-11-23T18:44:30.3195475+07:00"

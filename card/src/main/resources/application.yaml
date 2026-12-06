@@ -8,22 +8,47 @@ spring:
       auto-index-creation: true     # Automatically creates indexes defined via @Indexed
   application:
     name: card
+  profiles:
+    active: prod
   config:
     import: optional:configserver:http://localhost:8071
+
+#===== RabbitMQ =======
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+
 server:
   port: 8070
 management:
   endpoints:
     web:
       exposure:
-        include: info, health, shutdown
+        include: info, health, shutdown, refresh, busrefresh
 
   endpoint:
     shutdown:
       enabled: true
+    
+    health:
+      probes:
+        enabled: true
+
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+
   info:
     env:
       enabled: true
+
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 eureka:
   instance:
@@ -34,6 +59,14 @@ eureka:
     fetch-registry: true
     service-url:
       defaultZone: http://localhost:9000/eureka
+
+logging:
+  level:
+    com:
+      school:
+        card: DEBUG
+  pattern:    
+    level: "%5p [${spring.application.name},%X{trace_id},%X{span_id}]"
 
 #configuration info endpoint
 info:

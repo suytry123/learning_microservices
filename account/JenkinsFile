@@ -1,0 +1,114 @@
+pipeline {
+
+    agent any
+
+    tools {
+        maven 'maven-3.9.9'
+    }
+
+    parameters {
+        choice(
+            choices: ['dev', 'uat', 'prod'],
+            name: 'ENV'
+        )
+    }
+
+    environment {
+        REGISTRY = 'docker.io'
+        DOCKER_IMAGE_NAME = 'suytry123/account'
+        IMAGE_TAG = '0.0.1'
+
+        DOCKER_CRED = credentials('docker-registry-cred')
+        KUBE_CONFIG = credentials('kubeconfig-cred-id')
+    }
+
+    stages {
+
+        stage('Maven Build') {
+            steps {
+                bat 'mvn clean package'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                bat 'mvn compile jib:dockerBuild -Dimage=%REGISTRY%/%DOCKER_IMAGE_NAME%:%IMAGE_TAG%'
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                bat '''
+                    echo %DOCKER_CRED_PSW% | docker login %REGISTRY% -u %DOCKER_CRED_USR% --password-stdin
+                    docker push %REGISTRY%/%DOCKER_IMAGE_NAME%:%IMAGE_TAG%
+                    docker logout %REGISTRY%
+                '''
+            }
+        }
+
+        stage('Deploy to Kubernetes DEV') {
+            when {
+                expression { params.ENV == 'dev' }
+            }
+
+            steps {
+                bat '''
+                    kubectl --kubeconfig="%KUBE_CONFIG%" create namespace dev --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+
+                    kubectl --kubeconfig="%KUBE_CONFIG%" create deployment account --image=%REGISTRY%/%DOCKER_IMAGE_NAME%:%IMAGE_TAG% --port=8080 -n dev --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+
+                    kubectl --kubeconfig="%KUBE_CONFIG%" rollout status deployment/account -n dev --timeout=120s
+                '''
+            }
+        }
+
+        stage('Deploy to Kubernetes UAT') {
+            when {
+                expression { params.ENV == 'uat' }
+            }
+
+            steps {
+                bat '''
+                    kubectl --kubeconfig="%KUBE_CONFIG%" create namespace uat --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+
+                    kubectl --kubeconfig="%KUBE_CONFIG%" create deployment account --image=%REGISTRY%/%DOCKER_IMAGE_NAME%:%IMAGE_TAG% --port=8080 -n uat --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+
+                    kubectl --kubeconfig="%KUBE_CONFIG%" rollout status deployment/account -n uat --timeout=120s
+                '''
+            }
+        }
+
+        stage('Deploy to Kubernetes PROD') {
+            when {
+                expression { params.ENV == 'prod' }
+            }
+
+            steps {
+                input message: 'Deploy Account to Production?',
+                      ok: 'Deploy'
+
+                bat '''
+                    kubectl --kubeconfig="%KUBE_CONFIG%" create namespace prod --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+
+                    kubectl --kubeconfig="%KUBE_CONFIG%" create deployment account --image=%REGISTRY%/%DOCKER_IMAGE_NAME%:%IMAGE_TAG% --port=8080 -n prod --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+
+                    kubectl --kubeconfig="%KUBE_CONFIG%" rollout status deployment/account -n prod --timeout=120s
+                '''
+            }
+        }
+    }
+
+    post {
+        always {
+            echo 'Pipeline finished.'
+        }
+
+        success {
+            echo 'Build successful!'
+        }
+
+        failure {
+            echo 'Build failed!'
+        }
+    }
+}

@@ -15,6 +15,21 @@ spring:
     console:
       enabled: true
 
+  cloud:
+    function:
+      definition: updateCustomerCommunication
+    stream:   
+      bindings:
+        sendCommunication-out-0:
+          destination: send-communication #exchange name
+          group: ${spring.application.name}
+        updateCustomerCommunication-in-0:
+          destination: communication-send
+          group: ${spring.application.name}
+      kafka:
+        binder:
+          brokers:
+          - localhost:9092
   jpa:
     database-platform: org.hibernate.dialect.H2Dialect
     hibernate:
@@ -33,6 +48,14 @@ spring:
   config:
 #    import: configserver:http://configserver:8071
     import: optional:configserver:http://localhost:8071
+
+#===== RabbitMQ =======
+#  rabbitmq:
+#    host: localhost
+#    port: 5672
+#    username: guest
+#    password: guest
+
 server:
   port: 8080
 management:
@@ -45,9 +68,23 @@ management:
     shutdown:
       enabled: true
 
+    health:
+      probes:
+        enabled: true
+
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+
   info:
     env:
       enabled: true
+
+  metrics:
+    tags:
+      application: ${spring.application.name}
 
 eureka:
   instance:
@@ -59,6 +96,15 @@ eureka:
     service-url:
       defaultZone: http://localhost:9000/eureka
 
+logging:
+  level:
+    com:
+      school:
+        account: DEBUG
+  pattern:    
+    level: "%5p [${spring.application.name},%X{trace_id},%X{span_id}]"
+
+
 #configuration info endpoint
 info:
   app:
@@ -68,6 +114,7 @@ info:
 
 
 resilience4j:
+# ===== Circuit Breaker Configuration =====
   circuitbreaker:
     configs:
       default:
@@ -78,3 +125,30 @@ resilience4j:
         failureRateThreshold: 50
         waitDurationInOpenState: 30000
         permittedNumberOfCallsInHalfOpenState: 2
+# ===== Retry Configuration =====
+  retry:
+    instances:
+      retryCustomerDetail:
+        maxRetryAttempts: 3
+        waitDuration: 2000ms
+# ===== Rate Limiter Configuration =====
+  ratelimiter:
+    instances:
+      sayHelloLimiter:
+        timeoutDuration: 5000ms
+        limitRefreshPeriod: 5000ms
+        limitForPeriod: 1
+# ===== Bulkhead Configuration =====
+  bulkhead:
+    instances:
+      bulkheadCustomerDetail:
+        maxConcurrentCalls: 3
+        maxWaitDuration: 0
+# ===== Bulkhead Configuration =====
+  thread-pool-bulkhead:
+    instances:
+      bulkheadCustomerDetail:
+        maxThreadPoolSize: 10
+        coreThreadPoolSize: 5
+        queueCapacity: 20
+        keepAliveDuration: 20ms
