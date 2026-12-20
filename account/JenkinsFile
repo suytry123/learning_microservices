@@ -26,17 +26,24 @@ pipeline {
 
     stages {
 
-        
-        stage('Check Maven') {
+        stage('Check Java and Maven') {
             steps {
                 sh '''
-                    echo "Maven version:"
+                    echo "========== JAVA INFORMATION =========="
+                    echo "JAVA_HOME=$JAVA_HOME"
+                    which java
+                    java -version
+
+                    echo "========== MAVEN INFORMATION =========="
+                    which mvn
                     mvn -version
 
-                    echo "Maven repository:"
+                    echo "========== MAVEN REPOSITORY =========="
                     mvn help:evaluate \
                         -Dexpression=settings.localRepository \
                         -q -DforceStdout
+
+                    echo ""
                 '''
             }
         }
@@ -52,7 +59,10 @@ pipeline {
         stage('Build Docker Image') {
             steps {
                 dir('account') {
-                    sh 'mvn compile jib:dockerBuild -Dimage=$REGISTRY/$DOCKER_IMAGE_NAME:$IMAGE_TAG'
+                    sh '''
+                        mvn compile jib:dockerBuild \
+                            -Dimage=$REGISTRY/$DOCKER_IMAGE_NAME:$IMAGE_TAG
+                    '''
                 }
             }
         }
