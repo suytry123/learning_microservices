@@ -23,6 +23,20 @@ pipeline {
         KUBE_CONFIG = credentials('kubeconfig-cred-id')
     }
 
+    stage('Check Maven') {
+    steps {
+        sh '''
+            echo "Maven version:"
+            mvn -version
+
+            echo "Maven repository:"
+            mvn help:evaluate \
+                -Dexpression=settings.localRepository \
+                -q -DforceStdout
+        '''
+    }
+}
+
     stages {
 
         stage('Maven Build') {
