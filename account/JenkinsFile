@@ -1,3 +1,4 @@
+
 pipeline {
 
     agent any
@@ -26,22 +27,29 @@ pipeline {
 
         stage('Maven Build') {
             steps {
-                bat 'mvn clean package'
+                dir('account') {
+                    sh 'mvn clean package'
+                }
             }
         }
 
         stage('Build Docker Image') {
             steps {
-                bat 'mvn compile jib:dockerBuild -Dimage=%REGISTRY%/%DOCKER_IMAGE_NAME%:%IMAGE_TAG%'
+                dir('account') {
+                    sh 'mvn compile jib:dockerBuild -Dimage=$REGISTRY/$DOCKER_IMAGE_NAME:$IMAGE_TAG'
+                }
             }
         }
 
         stage('Push Docker Image') {
             steps {
-                bat '''
-                    echo %DOCKER_CRED_PSW% | docker login %REGISTRY% -u %DOCKER_CRED_USR% --password-stdin
-                    docker push %REGISTRY%/%DOCKER_IMAGE_NAME%:%IMAGE_TAG%
-                    docker logout %REGISTRY%
+                sh '''
+                    echo "$DOCKER_CRED_PSW" | docker login "$REGISTRY" \
+                        -u "$DOCKER_CRED_USR" --password-stdin
+
+                    docker push "$REGISTRY/$DOCKER_IMAGE_NAME:$IMAGE_TAG"
+
+                    docker logout "$REGISTRY"
                 '''
             }
         }
@@ -52,12 +60,18 @@ pipeline {
             }
 
             steps {
-                bat '''
-                    kubectl --kubeconfig="%KUBE_CONFIG%" create namespace dev --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+                sh '''
+                    kubectl --kubeconfig="$KUBE_CONFIG" create namespace dev \
+                        --dry-run=client -o yaml | \
+                        kubectl --kubeconfig="$KUBE_CONFIG" apply -f -
 
-                    kubectl --kubeconfig="%KUBE_CONFIG%" create deployment account --image=%REGISTRY%/%DOCKER_IMAGE_NAME%:%IMAGE_TAG% --port=8080 -n dev --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+                    kubectl --kubeconfig="$KUBE_CONFIG" create deployment account \
+                        --image="$REGISTRY/$DOCKER_IMAGE_NAME:$IMAGE_TAG" \
+                        --port=8080 -n dev --dry-run=client -o yaml | \
+                        kubectl --kubeconfig="$KUBE_CONFIG" apply -f -
 
-                    kubectl --kubeconfig="%KUBE_CONFIG%" rollout status deployment/account -n dev --timeout=120s
+                    kubectl --kubeconfig="$KUBE_CONFIG" rollout status \
+                        deployment/account -n dev --timeout=120s
                 '''
             }
         }
@@ -68,12 +82,18 @@ pipeline {
             }
 
             steps {
-                bat '''
-                    kubectl --kubeconfig="%KUBE_CONFIG%" create namespace uat --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+                sh '''
+                    kubectl --kubeconfig="$KUBE_CONFIG" create namespace uat \
+                        --dry-run=client -o yaml | \
+                        kubectl --kubeconfig="$KUBE_CONFIG" apply -f -
 
-                    kubectl --kubeconfig="%KUBE_CONFIG%" create deployment account --image=%REGISTRY%/%DOCKER_IMAGE_NAME%:%IMAGE_TAG% --port=8080 -n uat --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+                    kubectl --kubeconfig="$KUBE_CONFIG" create deployment account \
+                        --image="$REGISTRY/$DOCKER_IMAGE_NAME:$IMAGE_TAG" \
+                        --port=8080 -n uat --dry-run=client -o yaml | \
+                        kubectl --kubeconfig="$KUBE_CONFIG" apply -f -
 
-                    kubectl --kubeconfig="%KUBE_CONFIG%" rollout status deployment/account -n uat --timeout=120s
+                    kubectl --kubeconfig="$KUBE_CONFIG" rollout status \
+                        deployment/account -n uat --timeout=120s
                 '''
             }
         }
@@ -87,12 +107,18 @@ pipeline {
                 input message: 'Deploy Account to Production?',
                       ok: 'Deploy'
 
-                bat '''
-                    kubectl --kubeconfig="%KUBE_CONFIG%" create namespace prod --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+                sh '''
+                    kubectl --kubeconfig="$KUBE_CONFIG" create namespace prod \
+                        --dry-run=client -o yaml | \
+                        kubectl --kubeconfig="$KUBE_CONFIG" apply -f -
 
-                    kubectl --kubeconfig="%KUBE_CONFIG%" create deployment account --image=%REGISTRY%/%DOCKER_IMAGE_NAME%:%IMAGE_TAG% --port=8080 -n prod --dry-run=client -o yaml | kubectl --kubeconfig="%KUBE_CONFIG%" apply -f -
+                    kubectl --kubeconfig="$KUBE_CONFIG" create deployment account \
+                        --image="$REGISTRY/$DOCKER_IMAGE_NAME:$IMAGE_TAG" \
+                        --port=8080 -n prod --dry-run=client -o yaml | \
+                        kubectl --kubeconfig="$KUBE_CONFIG" apply -f -
 
-                    kubectl --kubeconfig="%KUBE_CONFIG%" rollout status deployment/account -n prod --timeout=120s
+                    kubectl --kubeconfig="$KUBE_CONFIG" rollout status \
+                        deployment/account -n prod --timeout=120s
                 '''
             }
         }
